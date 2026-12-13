@@ -8,7 +8,7 @@ Choose which commands players can see and use on Paper, Folia and Velocity. Assi
 2. Stop your Paper or Folia server or Velocity proxy. Put the JAR in its `plugins` folder. Remove any older NordCommands JAR.
 3. Start it to create the settings files. Use the same JAR on each platform and configure each installation separately.
 
-Built with Java 25 and the Paper 26.2 API. The proxy uses the Velocity 3.4 API.
+Supports Minecraft 26.3. Built with Java 25. The proxy uses the Velocity 3.4 API.
 
 **The command list starts empty.** Keep console access while setting up. On Paper and Folia, NordCommands rejects operator accounts. Use the console to remove OP before joining.
 
