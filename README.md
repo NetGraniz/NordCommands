@@ -1,24 +1,44 @@
-# NordCommands 3.0.2
+# NordCommands
 
-NordCommands is one JAR for Paper, Folia, and Velocity. It manages command visibility and execution policy on both platforms and supplies the Paper/Folia permission policy.
+Choose which commands players can see and use on Paper, Folia and Velocity. Assign permissions to players and moderators.
 
-Files:
+## Install
 
-- `config.yml` controls allowed command labels and denial text.
-- `permissions.yml` controls `players`, `moderators`, and member assignments.
+1. Download [NordCommands-3.0.2.jar](https://github.com/NetGraniz/NordCommands/releases/download/v3.0.2/NordCommands-3.0.2.jar).
+2. Stop your Paper or Folia server or Velocity proxy. Put the JAR in its `plugins` folder. Remove any older NordCommands JAR.
+3. Start it to create the settings files. Use the same JAR on each platform and configure each installation separately.
 
-Administration:
+Built with Java 25 and the Paper 26.2 API. The proxy uses the Velocity 3.4 API.
 
-- `/nordcommands reload`
-- `/nordcommands health`
-- `/nordcommands permissions status` (console only)
-- `/nordcommands permissions reload` (console only)
+**The command list starts empty.** Keep console access while setting up. On Paper and Folia, NordCommands rejects operator accounts. Use the console to remove OP before joining.
 
-NordCommands 3.0.2 reads only its current files. Invalid reload input is rejected while the previous immutable configuration remains active.
+## Allow commands
 
-On Velocity, moderator rights require an online-mode player with a UUID listed in `permissions.yml`. On Paper/Folia, moderator UUIDs are enabled only when `paper-global.yml` has both `proxies.velocity.enabled` and `proxies.velocity.online-mode` set to `true`. The backend must use Velocity Modern Forwarding and must not accept direct player connections. OP accounts are rejected by the Paper/Folia permission provider.
+In the plugin folder on each server or proxy, edit `config.yml`. For example, to allow two NordChat commands on the game server, set:
 
-Build with Maven 3.9+ and JDK 25. The release artifact is `target/NordCommands-3.0.2.jar`; install the same JAR on Paper/Folia and Velocity.
+```yaml
+allowed-commands: [msg, reply]
+```
+
+Use command names without a slash, prefix or arguments. Add aliases such as `r` separately. Players still need the permission for each command.
+
+## Permissions
+
+In `permissions.yml`, keep the existing groups. Add permissions under `groups.players.permissions` for everyone or `groups.moderators.permissions` for staff. For example, add `nordbans.tempban: true` under moderator permissions to allow temporary bans.
+
+Replace `members: {}` with the following, using the moderator's real UUID:
+
+```yaml
+members:
+  "12345678-1234-4123-8123-123456789abc": moderators
+```
+
+Velocity requires online mode for moderator access. On Paper and Folia, use Velocity modern forwarding and set both `proxies.velocity.enabled` and `proxies.velocity.online-mode` to `true` in `paper-global.yml`. Block direct connections to the game server.
+
+- `nordcommands.admin` allows `/nordcommands reload` and `/nordcommands health`.
+- `nordcommands.bypass` skips command filtering. Both permissions are off for players in the supplied policy.
+
+Run `nordcommands reload` in each console. On Paper and Folia, use the console commands `nordcommands permissions reload` and `nordcommands permissions status` for permission changes.
 
 ## License
 
