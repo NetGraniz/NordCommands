@@ -102,24 +102,52 @@ public final class PaperPermissionsFeature implements Listener {
         if (args.length != 1 || !args[0].equalsIgnoreCase("reload")) return false;
         if (closing.get() || Bukkit.isStopping()) { sender.sendMessage("Refused: server is stopping."); return true; }
         if (!loading.compareAndSet(false, true)) { sender.sendMessage("Permission reload already in progress."); return true; }
-        io.execute(() -> {
-            try {
-                Policy candidate = loader.load(policyPath);
-                Bukkit.getGlobalRegionScheduler().execute(host, () -> {
-                    try {
-                        if (closing.get() || !host.isEnabled() || Bukkit.isStopping()) return;
-                        updateRegistry(); Policy expanded = PermissionEngine.expand(candidate, registry);
-                        source = candidate; engine.policy.set(expanded); started = true;
-                        Bukkit.getOnlinePlayers().forEach(player -> player.getScheduler().run(host, ignored -> player.updateCommands(), null));
-                        host.getLogger().info("Permissions reloaded; moderator UUIDs=" + candidate.members().size());
-                    } catch (Exception error) { host.getLogger().warning("Permission reload rejected; previous policy retained: " + error.getClass().getSimpleName()); }
-                    finally { loading.set(false); }
-                });
-            } catch (Exception error) { host.getLogger().warning("Permission reload rejected; previous policy retained: " + error.getClass().getSimpleName()); loading.set(false); }
-        });
+        try {
+            io.execute(this::readPolicy);
+        } catch (RejectedExecutionException rejected) {
+            loading.set(false);
+            sender.sendMessage("Permission reload unavailable.");
+        }
         return true;
     }
 
+    private void readPolicy() {
+        try {
+            Policy candidate = loader.load(policyPath);
+            Bukkit.getGlobalRegionScheduler().execute(host, () -> applyPolicy(candidate));
+        } catch (Exception error) {
+            loading.set(false);
+            logRejected(error);
+        }
+    }
+
+    private void applyPolicy(Policy candidate) {
+        boolean applied = false;
+        try {
+            if (closing.get() || !host.isEnabled() || Bukkit.isStopping()) return;
+            updateRegistry();
+            Policy expanded = PermissionEngine.expand(candidate, registry);
+            source = candidate;
+            engine.policy.set(expanded);
+            started = true;
+            applied = true;
+            host.getLogger().info("Permissions reloaded; moderator UUIDs=" + candidate.members().size());
+            Bukkit.getOnlinePlayers().forEach(player ->
+                    player.getScheduler().run(host, ignored -> player.updateCommands(), null));
+        } catch (Exception error) {
+            if (applied) {
+                host.getLogger().warning("Permissions applied but command refresh failed: " + error.getClass().getSimpleName());
+            } else {
+                logRejected(error);
+            }
+        } finally {
+            loading.set(false);
+        }
+    }
+
+    private void logRejected(Exception error) {
+        host.getLogger().warning("Permission reload rejected; previous policy retained: " + error.getClass().getSimpleName());
+    }
     public List<String> tab(CommandSender sender, String[] args) {
         return sender instanceof ConsoleCommandSender && args.length == 1 ? List.of("reload", "status") : List.of();
     }

@@ -42,7 +42,7 @@ public final class NordCommandsPaperPlugin extends JavaPlugin implements Listene
         permissions = new PaperPermissionsFeature(this);
         permissions.enable();
         pump = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this, ignored -> tick(), 1, 1);
-        getLogger().info("NordCommands 3.0.2: policy " + (settings == null ? "blocked" : "ready (" + settings.allowed().size() + " labels)") + ".");
+        getLogger().info("NordCommands 3.0.3: policy " + (settings == null ? "blocked" : "ready (" + settings.allowed().size() + " labels)") + ".");
     }
     @Override public void onDisable() {
         accepting = false;
@@ -52,27 +52,34 @@ public final class NordCommandsPaperPlugin extends JavaPlugin implements Listene
         refresh.clear(); noticeAt.clear(); requester = null; settings = null;
     }
     private void tick() {
-        synchronized (reload) {
-        reload.drain(outcome -> {
-            String message;
-            if (outcome.value() != null) {
-                settings = outcome.value();
-                message = "NordCommands configuration reloaded.";
-                if (!refresh.replace(Bukkit.getOnlinePlayers()))
-                    getLogger().warning("Command-view refresh capped; execution policy already active.");
-            } else message = "NordCommands reload rejected; previous policy retained. " + outcome.error();
-            getLogger().info(message);
-            if (requester instanceof Player player) player.getScheduler().execute(this,() -> {
-                if (player.isOnline()) player.sendMessage(Component.text(message));
-            },null,1L);
-            else if (requester != null) requester.sendMessage(Component.text(message));
-            requester = null;
-        });
-        }
-        refresh.drain(player -> {
-            player.getScheduler().execute(this,() -> { if (accepting && player.isOnline()) player.updateCommands(); },null,1L);
-        });
+        reload.drain(this::applyReload);
+        refresh.drain(player -> player.getScheduler().execute(this, () -> {
+            if (accepting && player.isOnline()) player.updateCommands();
+        }, null, 1L));
     }
+
+    private void applyReload(ReloadGate.Outcome<CommandSettings> outcome) {
+        CommandSender sender = requester;
+        requester = null;
+        String message;
+        if (outcome.value() != null) {
+            settings = outcome.value();
+            message = "NordCommands configuration reloaded.";
+            if (!refresh.replace(Bukkit.getOnlinePlayers()))
+                getLogger().warning("Command-view refresh capped; execution policy already active.");
+        } else {
+            message = "NordCommands reload rejected; previous policy retained. " + outcome.error();
+        }
+        getLogger().info(message);
+        if (sender instanceof Player player) {
+            player.getScheduler().execute(this, () -> {
+                if (player.isOnline()) player.sendMessage(Component.text(message));
+            }, null, 1L);
+        } else if (sender != null) {
+            sender.sendMessage(Component.text(message));
+        }
+    }
+
     private boolean allowed(Player player, String root) {
         if (!accepting || root == null) return false;
         if (CommandInput.administrative(root))
@@ -121,6 +128,10 @@ public final class NordCommandsPaperPlugin extends JavaPlugin implements Listene
             sender.sendMessage(Component.text("You do not have permission.")); return true;
         }
         if (!accepting) { sender.sendMessage(Component.text("Command policy is shutting down.")); return true; }
+        return manage(sender, args);
+    }
+
+    private boolean manage(CommandSender sender, String[] args) {
         if (args.length >= 2 && args[0].equalsIgnoreCase("permissions")) {
             return permissions != null && permissions.command(sender, Arrays.copyOfRange(args, 1, args.length));
         }
@@ -130,15 +141,21 @@ public final class NordCommandsPaperPlugin extends JavaPlugin implements Listene
                     + ", reload pending=" + reload.busy() + ", refresh pending=" + refresh.size())); return true;
         }
         if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
-            synchronized (reload) {
-            if (reload.start(() -> loader.load(configPath))) {
-                requester = sender;
-                sender.sendMessage(Component.text("NordCommands reload queued."));
-            } else sender.sendMessage(Component.text("NordCommands reload already pending."));
-            }
+            requestReload(sender);
             return true;
         }
         sender.sendMessage(Component.text("Usage: /nordcommands <reload|health|permissions>")); return true;
+    }
+
+    private void requestReload(CommandSender sender) {
+        synchronized (reload) {
+            if (reload.start(() -> loader.load(configPath))) {
+                requester = sender;
+                sender.sendMessage(Component.text("NordCommands reload queued."));
+            } else {
+                sender.sendMessage(Component.text("NordCommands reload already pending."));
+            }
+        }
     }
 
     @Override public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,

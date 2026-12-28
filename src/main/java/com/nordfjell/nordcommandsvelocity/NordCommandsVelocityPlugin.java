@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import net.kyori.adventure.text.Component;
 import org.slf4j.Logger;
 
-@Plugin(id="nordcommands", name="NordCommands", version="3.0.2",
+@Plugin(id="nordcommands", name="NordCommands", version="3.0.3",
         description="Universal command and permission policy for Paper, Folia, and Velocity", authors={"Nord Fjell"})
 public final class NordCommandsVelocityPlugin {
     private final ProxyServer proxy; private final Logger logger; private final Path dataDirectory;
@@ -47,7 +47,7 @@ public final class NordCommandsVelocityPlugin {
         }
         var command = proxy.getCommandManager().metaBuilder("nordcommands").plugin(this).build();
         proxy.getCommandManager().register(command, new ManagementCommand());
-        logger.info("NordCommands 3.0.2 enabled: command labels={}, permission policy={}", settings == null ? 0 : settings.allowed().size(), policy == null ? "blocked" : "ready");
+        logger.info("NordCommands 3.0.3 enabled: command labels={}, permission policy={}", settings == null ? 0 : settings.allowed().size(), policy == null ? "blocked" : "ready");
     }
 
     private void copyDefault(String name, Path target) throws IOException {
@@ -69,17 +69,18 @@ public final class NordCommandsVelocityPlugin {
 
     private void filter(CommandExecuteEvent event, boolean notify) {
         if (!(event.getCommandSource() instanceof Player player) || canBypass(player)) return;
-        String originalText = event.getCommand(); String original = CommandInput.label(originalText);
-        String effectiveText = event.getResult().getCommand().orElse(originalText);
-        String effective = effectiveText.equals(originalText) ? original : CommandInput.label(effectiveText);
-        boolean invalid = original == null || effective == null;
-        boolean blockedProxyCommand = !invalid && ((proxy.getCommandManager().hasCommand(original) && !allowed(original))
-                || (proxy.getCommandManager().hasCommand(effective) && !allowed(effective)));
-        if (invalid || blockedProxyCommand) {
+        String original = event.getCommand();
+        String effective = event.getResult().getCommand().orElse(original);
+        if (blocked(original) || (!effective.equals(original) && blocked(effective))) {
             event.setResult(CommandExecuteEvent.CommandResult.denied());
             if (notify && player.isActive() && notices.admit(player, System.nanoTime()))
                 player.sendMessage(Component.text(settings == null ? "Command policy is unavailable." : settings.deniedMessage()));
         }
+    }
+
+    private boolean blocked(String input) {
+        String label = CommandInput.label(input);
+        return label == null || (proxy.getCommandManager().hasCommand(label) && !allowed(label));
     }
 
     private boolean allowed(String label) { CommandSettings current = settings; return current != null && current.allows(label); }

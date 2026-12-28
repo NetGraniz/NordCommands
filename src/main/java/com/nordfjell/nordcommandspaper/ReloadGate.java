@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 final class ReloadGate<T> implements AutoCloseable {
     record Outcome<T>(T value, String error) {}
     private final ThreadPoolExecutor worker;
-    private final ArrayBlockingQueue<Outcome<T>> result = new ArrayBlockingQueue<>(1);
+    private Outcome<T> result; // Guarded by this. Only one job can be busy.
     private boolean busy, closed;
 
     ReloadGate(String name) {
@@ -30,13 +30,14 @@ final class ReloadGate<T> implements AutoCloseable {
                 outcome = new Outcome<>(null, e instanceof java.io.IOException ? e.getMessage() : e.getClass().getSimpleName());
             }
             synchronized (this) {
-                if (!closed) result.offer(outcome);
+                if (!closed) result = outcome;
             }
         });
         return true;
     }
     synchronized void drain(Consumer<Outcome<T>> apply) {
-        Outcome<T> outcome = result.poll();
+        Outcome<T> outcome = result;
+        result = null;
         if (outcome == null || closed) return;
         // Keep the gate busy during publication so a reentrant start cannot overlap.
         try { apply.accept(outcome); }
@@ -44,7 +45,7 @@ final class ReloadGate<T> implements AutoCloseable {
     }
     synchronized boolean busy() { return busy; }
     @Override public void close() {
-        synchronized (this) { closed = true; result.clear(); }
+        synchronized (this) { closed = true; result = null; }
         worker.shutdownNow();
         try { worker.awaitTermination(2, TimeUnit.SECONDS); }
         catch (InterruptedException e) { Thread.currentThread().interrupt(); }

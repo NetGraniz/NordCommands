@@ -4,7 +4,7 @@ Choose which commands players can see and use on Paper, Folia and Velocity. Assi
 
 ## Install
 
-1. Download [NordCommands-3.0.2.jar](https://github.com/NetGraniz/NordCommands/releases/download/v3.0.2/NordCommands-3.0.2.jar).
+1. Download [the latest NordCommands release](https://github.com/NetGraniz/NordCommands/releases/latest).
 2. Stop your Paper or Folia server or Velocity proxy. Put the JAR in its `plugins` folder. Remove any older NordCommands JAR.
 3. Start it to create the settings files. Use the same JAR on each platform and configure each installation separately.
 
@@ -21,6 +21,8 @@ allowed-commands: [msg, reply]
 ```
 
 Use command names without a slash, prefix or arguments. Add aliases such as `r` separately. Players still need the permission for each command.
+
+The filter can remove commands from the command tree. It cannot grant permissions or add commands that another plugin has hidden. Velocity filters its own registered commands. Configure backend commands on Paper or Folia.
 
 ## Permissions
 
