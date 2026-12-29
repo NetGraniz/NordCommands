@@ -26,7 +26,7 @@ import org.slf4j.Logger;
 @Plugin(
         id = "nordcommands",
         name = "NordCommands",
-        version = "3.0.3",
+        version = "3.0.4",
         description = "Universal command and permission policy for Paper, Folia, and Velocity",
         authors = {"Nord Fjell"})
 public final class NordCommandsVelocityPlugin {
@@ -67,7 +67,7 @@ public final class NordCommandsVelocityPlugin {
         var command = proxy.getCommandManager().metaBuilder("nordcommands").plugin(this).build();
         proxy.getCommandManager().register(command, new ManagementCommand());
         logger.info(
-                "NordCommands 3.0.3 enabled: command labels={}, permission policy={}",
+                "NordCommands 3.0.4 enabled: command labels={}, permission policy={}",
                 settings == null ? 0 : settings.allowed().size(),
                 policy == null ? "blocked" : "ready");
     }

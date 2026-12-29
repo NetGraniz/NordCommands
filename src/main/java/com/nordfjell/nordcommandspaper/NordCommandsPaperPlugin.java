@@ -55,7 +55,7 @@ public final class NordCommandsPaperPlugin extends JavaPlugin implements Listene
         pump = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this, ignored -> tick(), 1, 1);
         getLogger()
                 .info(
-                        "NordCommands 3.0.3: policy "
+                        "NordCommands 3.0.4: policy "
                                 + (settings == null
                                         ? "blocked"
                                         : "ready (" + settings.allowed().size() + " labels)")
