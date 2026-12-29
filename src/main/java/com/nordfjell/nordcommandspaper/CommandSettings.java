@@ -15,10 +15,12 @@ public record CommandSettings(Set<String> allowed, String deniedMessage) {
     private static final int MAX_BYTES = 1024 * 1024;
     private static final int MAX_COMMANDS = 256;
     private static final Pattern LABEL = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
     public CommandSettings {
         allowed = Set.copyOf(allowed);
         Objects.requireNonNull(deniedMessage);
     }
+
     public static CommandSettings load(Path file) throws IOException {
         if (!Files.isRegularFile(file) || Files.size(file) > MAX_BYTES)
             throw new IOException("Configuration missing, unreadable or oversized.");
@@ -42,12 +44,18 @@ public record CommandSettings(Set<String> allowed, String deniedMessage) {
         options.setNestingDepthLimit(8);
         options.setMaxAliasesForCollections(0);
         Object value = new Yaml(new SafeConstructor(options)).load(text);
-        if (!(value instanceof Map<?, ?> root)) throw new IOException("Configuration must be a map.");
+        if (!(value instanceof Map<?, ?> root))
+            throw new IOException("Configuration must be a map.");
         if (!Set.of("allowed-commands", "denied-message").containsAll(root.keySet()))
             throw new IOException("Unknown configuration field.");
         Set<String> commands = labels(root.get("allowed-commands"));
-        Object denial = root.containsKey("denied-message") ? root.get("denied-message") : "No such command.";
-        if (!(denial instanceof String message) || message.length() > 512 || CommandText.hasControl(message))
+        Object denial =
+                root.containsKey("denied-message")
+                        ? root.get("denied-message")
+                        : "No such command.";
+        if (!(denial instanceof String message)
+                || message.length() > 512
+                || CommandText.hasControl(message))
             throw new IOException("Invalid denied-message.");
         return new CommandSettings(commands, message);
     }
@@ -65,7 +73,8 @@ public record CommandSettings(Set<String> allowed, String deniedMessage) {
     }
 
     public boolean allows(String label) {
-        return label != null && !label.contains(":") && allowed.contains(label.toLowerCase(Locale.ROOT));
+        return label != null
+                && !label.contains(":")
+                && allowed.contains(label.toLowerCase(Locale.ROOT));
     }
 }
-

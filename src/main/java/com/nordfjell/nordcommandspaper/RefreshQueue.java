@@ -5,17 +5,23 @@ import java.util.function.Consumer;
 
 /** Main-thread only, fixed cap and budget. Replacing work coalesces repeated reloads. */
 final class RefreshQueue<T> {
-    static final int MAX_PENDING = 4096, BUDGET = 8;
+    static final int MAX_PENDING = 4096;
+    static final int BUDGET = 8;
     private final ArrayDeque<T> queue = new ArrayDeque<>();
+
     synchronized boolean replace(Collection<? extends T> entries) {
         queue.clear();
         boolean complete = true;
         for (T entry : entries) {
-            if (queue.size() == MAX_PENDING) { complete = false; break; }
+            if (queue.size() == MAX_PENDING) {
+                complete = false;
+                break;
+            }
             queue.addLast(entry);
         }
         return complete;
     }
+
     synchronized void drain(Consumer<T> action) {
         for (int i = 0; i < BUDGET; i++) {
             T value = queue.pollFirst();
@@ -23,7 +29,12 @@ final class RefreshQueue<T> {
             action.accept(value);
         }
     }
-    synchronized int size() { return queue.size(); }
-    synchronized void clear() { queue.clear(); }
-}
 
+    synchronized int size() {
+        return queue.size();
+    }
+
+    synchronized void clear() {
+        queue.clear();
+    }
+}

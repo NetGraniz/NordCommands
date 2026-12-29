@@ -14,6 +14,6 @@ final class VelocityIdentityTrust {
         YamlConfiguration configuration = new YamlConfiguration();
         configuration.load(paperGlobalConfig.toFile());
         return configuration.getBoolean("proxies.velocity.enabled", false)
-            && configuration.getBoolean("proxies.velocity.online-mode", false);
+                && configuration.getBoolean("proxies.velocity.online-mode", false);
     }
 }

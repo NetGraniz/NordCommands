@@ -6,14 +6,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public record Policy(Map<String, Boolean> players, Map<String, Boolean> moderators, Set<UUID> members) {
+public record Policy(
+        Map<String, Boolean> players, Map<String, Boolean> moderators, Set<UUID> members) {
     public Policy {
         players = Map.copyOf(players);
         moderators = Map.copyOf(moderators);
         members = Set.copyOf(members);
     }
 
-    static Policy create(Map<String, Boolean> players, Map<String, Boolean> overrides, Set<UUID> members) {
+    static Policy create(
+            Map<String, Boolean> players, Map<String, Boolean> overrides, Set<UUID> members) {
         Map<String, Boolean> basic = new HashMap<>(players);
         Map<String, Boolean> staff = new HashMap<>(players);
         staff.putAll(overrides);

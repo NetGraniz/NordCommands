@@ -15,20 +15,27 @@ public final class PolicyLoader {
     private static final Pattern NODE = Pattern.compile("[a-z0-9_:-]+(?:\\.[a-z0-9_:-]+)*");
 
     public Policy load(Path path) throws IOException {
-        if (!Files.isRegularFile(path) || Files.size(path) > MAX_BYTES) throw new IllegalArgumentException("Config missing or exceeds 1 MiB");
+        if (!Files.isRegularFile(path) || Files.size(path) > MAX_BYTES)
+            throw new IllegalArgumentException("Config missing or exceeds 1 MiB");
         byte[] data;
-        try (var input = Files.newInputStream(path)) { data = input.readNBytes(MAX_BYTES + 1); }
+        try (var input = Files.newInputStream(path)) {
+            data = input.readNBytes(MAX_BYTES + 1);
+        }
         if (data.length > MAX_BYTES) throw new IllegalArgumentException("Config exceeds 1 MiB");
         return parse(new String(data, StandardCharsets.UTF_8));
     }
 
     public Policy parse(String text) {
         LoaderOptions options = new LoaderOptions();
-        options.setAllowDuplicateKeys(false); options.setMaxAliasesForCollections(0);
-        options.setNestingDepthLimit(12); options.setCodePointLimit(MAX_BYTES);
-        Map<String, Object> root = mapping(new Yaml(new SafeConstructor(options)).load(text), "root");
+        options.setAllowDuplicateKeys(false);
+        options.setMaxAliasesForCollections(0);
+        options.setNestingDepthLimit(12);
+        options.setCodePointLimit(MAX_BYTES);
+        Map<String, Object> root =
+                mapping(new Yaml(new SafeConstructor(options)).load(text), "root");
         keys(root, Set.of("schema-version", "groups", "members"), "root");
-        if (!Integer.valueOf(1).equals(root.get("schema-version"))) throw new IllegalArgumentException("schema-version must be 1");
+        if (!Integer.valueOf(1).equals(root.get("schema-version")))
+            throw new IllegalArgumentException("schema-version must be 1");
         Map<String, Object> groups = mapping(root.get("groups"), "groups");
         keys(groups, Set.of("players", "moderators"), "groups");
         Map<String, Boolean> players = permissions(groups.get("players"), "players");
@@ -38,8 +45,11 @@ public final class PolicyLoader {
         Set<UUID> members = new HashSet<>();
         for (var entry : rawMembers.entrySet()) {
             UUID id;
-            try { id = UUID.fromString(entry.getKey()); }
-            catch (IllegalArgumentException ex) { throw new IllegalArgumentException("Member keys must be UUIDs"); }
+            try {
+                id = UUID.fromString(entry.getKey());
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Member keys must be UUIDs");
+            }
             if (!id.toString().equals(entry.getKey()) || !"moderators".equals(entry.getValue()))
                 throw new IllegalArgumentException("Use canonical lowercase UUID: moderators");
             members.add(id);
@@ -55,24 +65,30 @@ public final class PolicyLoader {
         Map<String, Boolean> result = new HashMap<>();
         for (var entry : nodes.entrySet()) {
             String node = entry.getKey();
-            if (node.length() > 200 || !NODE.matcher(node).matches() || !(entry.getValue() instanceof Boolean allowed))
-                throw new IllegalArgumentException("Permission keys must be lowercase explicit nodes, values must be booleans");
+            if (node.length() > 200
+                    || !NODE.matcher(node).matches()
+                    || !(entry.getValue() instanceof Boolean allowed))
+                throw new IllegalArgumentException(
+                        "Permission keys must be lowercase explicit nodes, values must be booleans");
             result.put(node, allowed);
         }
         return result;
     }
 
     private static Map<String, Object> mapping(Object object, String name) {
-        if (!(object instanceof Map<?, ?> map)) throw new IllegalArgumentException(name + " must be a mapping (use {} for empty)");
+        if (!(object instanceof Map<?, ?> map))
+            throw new IllegalArgumentException(name + " must be a mapping (use {} for empty)");
         Map<String, Object> result = new LinkedHashMap<>();
         for (var entry : map.entrySet()) {
-            if (!(entry.getKey() instanceof String key)) throw new IllegalArgumentException(name + " keys must be strings");
+            if (!(entry.getKey() instanceof String key))
+                throw new IllegalArgumentException(name + " keys must be strings");
             result.put(key, entry.getValue());
         }
         return result;
     }
 
     private static void keys(Map<String, ?> map, Set<String> expected, String name) {
-        if (!map.keySet().equals(expected)) throw new IllegalArgumentException(name + " must contain exactly " + expected);
+        if (!map.keySet().equals(expected))
+            throw new IllegalArgumentException(name + " must contain exactly " + expected);
     }
 }
